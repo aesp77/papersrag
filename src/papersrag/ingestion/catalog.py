@@ -168,8 +168,10 @@ class Catalog:
 
     def find_by_prefix(self, prefix: str) -> DocumentRecord | None:
         """Lets the CLI accept short ids, like git."""
+        if not prefix or not prefix.isalnum():  # ids are hex; also blocks LIKE wildcards
+            return None
         rows = self.conn.execute(
-            "SELECT * FROM documents WHERE doc_id LIKE ?", (prefix + "%",)).fetchall()
+            "SELECT * FROM documents WHERE doc_id LIKE ?", (prefix.lower() + "%",)).fetchall()
         return self._row_to_record(rows[0]) if len(rows) == 1 else None
 
     def find_by_doi(self, doi: str) -> DocumentRecord | None:

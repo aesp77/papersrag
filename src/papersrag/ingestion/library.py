@@ -54,10 +54,13 @@ class Library:
             return self._merge_existing(existing, tags), False
         raw = self.raw_dir / f"{doc_id}.pdf"
         raw.write_bytes(data)
-        parsed = loaders.load_pdf(raw)
-        if not parsed.pages:
-            raw.unlink()
-            raise ValueError(f"No text extracted from {source} (scanned PDF? try OCR first)")
+        try:
+            parsed = loaders.load_pdf(raw)
+            if not parsed.pages:
+                raise ValueError(f"No text extracted from {source} (scanned PDF? try OCR first)")
+        except Exception:
+            raw.unlink(missing_ok=True)  # leave no orphan files behind
+            raise
         rec = DocumentRecord(
             doc_id=doc_id, source_type="pdf", source=source, title=parsed.title,
             authors=parsed.authors, date=parsed.date, doi=parsed.doi,
@@ -90,7 +93,11 @@ class Library:
             # we still keep the PDF bytes and parse them as a paper.
             raw = self.raw_dir / f"{doc_id}.pdf"
             raw.write_bytes(resp.content)
-            parsed = loaders.load_pdf(raw)
+            try:
+                parsed = loaders.load_pdf(raw)
+            except Exception:
+                raw.unlink(missing_ok=True)
+                raise
         else:
             parsed = loaders.parse_html(resp.text, url)
         rec = DocumentRecord(

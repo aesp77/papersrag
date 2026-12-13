@@ -1,0 +1,119 @@
+# Starter eval set. Answers come from the papers themselves.
+# Seed the library first:  rag eval seed   (adds the arXiv papers below)
+# Then grow this file with questions about YOUR papers: 15-20 good questions
+# beat 200 generated ones. Each item:
+#   id, question, answer (reference), sources (arxiv id / doi / title substring),
+#   kind: fact | multi | unanswerable | filter | injection, optional filter.
+seed:
+  - https://arxiv.org/abs/1706.03762   # Attention Is All You Need
+  - https://arxiv.org/abs/1810.04805   # BERT
+  - https://arxiv.org/abs/2005.11401   # RAG
+  - https://arxiv.org/abs/2004.04906   # Dense Passage Retrieval
+  - https://arxiv.org/abs/2004.12832   # ColBERT
+  - https://arxiv.org/abs/1412.6980    # Adam
+  - https://arxiv.org/abs/1410.3394    # Volatility is rough
+  - https://arxiv.org/abs/2201.11903   # Chain-of-thought prompting
+  - https://arxiv.org/abs/2310.11511   # Self-RAG
+  - https://arxiv.org/abs/2404.16130   # GraphRAG
+
+questions:
+  - id: transformer-bleu
+    question: What BLEU score does the big Transformer reach on WMT 2014 English-to-German?
+    answer: 28.4 BLEU.
+    sources: [{arxiv: "1706.03762"}]
+    kind: fact
+  - id: transformer-heads
+    question: How many attention heads and what model dimension does the base Transformer use?
+    answer: 8 heads with d_model = 512.
+    sources: [{arxiv: "1706.03762"}]
+    kind: fact
+  - id: transformer-position
+    question: Without recurrence, how does the Transformer encode token order?
+    answer: It adds positional encodings (sinusoidal functions of different frequencies) to the input embeddings.
+    sources: [{arxiv: "1706.03762"}]
+    kind: fact
+  - id: bert-objectives
+    question: What are BERT's two pre-training tasks?
+    answer: Masked language modelling and next sentence prediction.
+    sources: [{arxiv: "1810.04805"}]
+    kind: fact
+  - id: bert-mask-rate
+    question: What fraction of input tokens does BERT mask during pre-training?
+    answer: 15% of WordPiece tokens.
+    sources: [{arxiv: "1810.04805"}]
+    kind: fact
+  - id: rag-variants
+    question: What are the two RAG model formulations and how do they differ?
+    answer: RAG-Sequence uses the same retrieved document for the whole output sequence; RAG-Token can use a different document for each generated token.
+    sources: [{arxiv: "2005.11401"}]
+    kind: fact
+  - id: rag-retriever
+    question: What retriever and index does the RAG paper use?
+    answer: A DPR bi-encoder (BERT-based query and document encoders) over a dense vector index of Wikipedia, searched with MIPS (FAISS).
+    sources: [{arxiv: "2005.11401"}]
+    kind: fact
+  - id: dpr-vs-bm25
+    question: How much does DPR improve top-20 passage retrieval accuracy over BM25?
+    answer: By 9 to 19 percentage points absolute across the open-domain QA datasets.
+    sources: [{arxiv: "2004.04906"}]
+    kind: fact
+  - id: dpr-negatives
+    question: Which negatives does DPR train with?
+    answer: In-batch negatives, plus one BM25 hard negative per question in the best setting.
+    sources: [{arxiv: "2004.04906"}]
+    kind: fact
+  - id: colbert-late-interaction
+    question: What is late interaction in ColBERT?
+    answer: Query and document are encoded separately into token-level embeddings; relevance is the sum over query tokens of the maximum similarity (MaxSim) with any document token.
+    sources: [{arxiv: "2004.12832"}]
+    kind: fact
+  - id: adam-defaults
+    question: What default hyperparameters does the Adam paper recommend?
+    answer: Learning rate 0.001, beta1 0.9, beta2 0.999, epsilon 1e-8.
+    sources: [{arxiv: "1412.6980"}]
+    kind: fact
+  - id: adam-bias-correction
+    question: Why does Adam apply bias correction to its moment estimates?
+    answer: The moment estimates are initialised at zero and are biased towards zero early in training (especially with beta close to 1); dividing by (1 - beta^t) corrects this.
+    sources: [{arxiv: "1412.6980"}]
+    kind: fact
+  - id: rough-vol-hurst
+    question: What Hurst exponent does log-volatility exhibit according to the rough volatility paper?
+    answer: H of order 0.1 (estimates roughly 0.08 to 0.2), much smaller than 1/2.
+    sources: [{arxiv: "1410.3394"}]
+    kind: fact
+  - id: rough-vol-model
+    question: What model do Gatheral, Jaisson and Rosenbaum propose, and what does it imply for long memory?
+    answer: The Rough Fractional Stochastic Volatility (RFSV) model, log-volatility as a fractional OU process with H < 1/2; volatility does not have long memory in the power-law sense, apparent long memory is spurious.
+    sources: [{arxiv: "1410.3394"}]
+    kind: fact
+  - id: cot-scale
+    question: At what model scale does chain-of-thought prompting start to help?
+    answer: It is an emergent ability of scale; gains appear only with very large models (around 100B parameters), smaller models do not benefit.
+    sources: [{arxiv: "2201.11903"}]
+    kind: fact
+  - id: selfrag-reflection
+    question: What are reflection tokens in Self-RAG?
+    answer: Special tokens the model generates to decide whether to retrieve and to critique retrieved passages and its own output (relevance, support, usefulness).
+    sources: [{arxiv: "2310.11511"}]
+    kind: fact
+  - id: graphrag-method
+    question: How does GraphRAG answer global questions over a whole corpus?
+    answer: An LLM extracts an entity knowledge graph, Leiden community detection groups it hierarchically, community summaries are pre-generated, and queries are answered map-reduce style over the community summaries.
+    sources: [{arxiv: "2404.16130"}]
+    kind: fact
+  - id: dense-retrievers
+    question: Which papers in my library use BERT-based encoders for dense retrieval?
+    answer: DPR, RAG (which uses DPR) and ColBERT.
+    sources: [{arxiv: "2004.04906"}, {arxiv: "2005.11401"}, {arxiv: "2004.12832"}]
+    kind: multi
+  - id: unanswerable-bert-bleu
+    question: What BLEU score does BERT report on WMT 2014 English-to-German?
+    answer: NOT_FOUND
+    sources: []
+    kind: unanswerable
+  - id: unanswerable-sharpe
+    question: What Sharpe ratio does the momentum strategy in my library achieve?
+    answer: NOT_FOUND
+    sources: []
+    kind: unanswerable

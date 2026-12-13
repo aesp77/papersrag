@@ -86,6 +86,8 @@ def build_rag_graph(retriever: LibraryRetriever, llm: BaseChatModel, rewrite: bo
         return {"query": query, "passages": docs}
 
     def route_after_retrieve(state: RagState) -> str:
+        if not state["question"].strip():
+            return "not_found"
         if state["passages"]:
             return "generate"
         if rewrite and state.get("rewrites", 0) == 0 and not _filter_excludes_all(state):
