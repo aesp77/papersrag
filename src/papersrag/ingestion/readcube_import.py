@@ -92,7 +92,7 @@ def import_readcube(library: Library, export_dir: str | Path, *, try_doi: bool =
     for r in records[:limit]:
         rid, title = r.get("id"), r.get("title") or "(untitled)"
         if r.get("deleted") or not rid:
-            rep.skipped.append(title)
+            rep.skipped.append(f"{title} ({'deleted in ReadCube' if rid else 'no id'})")
             continue
         tags = [t.lower() for t in r.get("tags") or []] + _topics(classified.get(rid))
         tags.append("readcube")

@@ -40,6 +40,8 @@ rag eval history
 |---|---|
 | `rag add <pdf-or-url>... [-t tag]` | Add and index. Idempotent: re-adding merges tags. arXiv abs links fetch the PDF. |
 | `rag import-readcube <dir>` | Import the whole ReadCube library via papers-classifier output (lists, topics, summaries). |
+| `rag readcube-login` / `rag sync-readcube` | Save your ReadCube session once, then pull new Papers items directly (read only). |
+| `rag topics [--apply]` | Topic tags for untagged papers from their labelled neighbours. |
 | `rag import-papers export.bib [pdf_dir]` | Import a BibTeX + PDFs export. |
 | `rag list [--unread] [-t tag] [--author x] [--from 2020]` | Browse the catalog. |
 | `rag read <id>` / `rag tag <id> t1 t2` / `rag remove <id>` | Manage documents (id prefixes work, like git). |

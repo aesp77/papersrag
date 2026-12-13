@@ -106,10 +106,105 @@ def import_readcube_cmd(
     typer.echo(f"full text {len(rep.full_text)}, abstract only {len(rep.abstract_only)}, "
                f"already present {len(rep.existing)}, skipped {len(rep.skipped)}, "
                f"errors {len(rep.errors)}, summaries imported {rep.summaries}")
+    for s in rep.skipped:
+        typer.echo(f"  skipped: {s}")
     for e in rep.errors:
         typer.echo(f"  error: {e}", err=True)
     done = a.indexer.index_pending(lambda d, n: None)
     typer.echo(f"indexed {len(done)} documents")
+
+
+def _readcube_auth_path() -> Path:
+    from papersrag.config import Settings
+
+    return Settings().data_dir / "readcube_auth.json"
+
+
+@app.command("readcube-login")
+def readcube_login(
+        from_file: Annotated[Optional[Path], typer.Option(
+            help="File holding a DevTools 'Copy as cURL (bash)' of a sync.readcube.com "
+                 "request. Omit to paste on stdin (end with Ctrl+D, or Ctrl+Z Enter on "
+                 "Windows).")] = None,
+        from_classifier: Annotated[Optional[Path], typer.Option(
+            help="Reuse papers-classifier's .papers_auth.json instead.")] = None,
+        collection_id: Annotated[Optional[str], typer.Option(
+            help="Library (collection) id, if the cURL URL does not contain it.")] = None):
+    """Save your ReadCube web session (cookies only, read-only use) for sync-readcube."""
+    import json
+    import sys
+
+    from papersrag.ingestion.readcube_sync import ReadCubeAuth, parse_curl
+
+    if from_classifier:
+        d = json.loads(from_classifier.read_text(encoding="utf-8"))
+        auth = ReadCubeAuth(**{k: d[k] for k in ("cookie_header", "client_id",
+                                                 "client_version", "user_agent") if k in d})
+    else:
+        text = from_file.read_text(encoding="utf-8") if from_file else sys.stdin.read()
+        try:
+            auth = parse_curl(text)
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from None
+    auth.collection_id = collection_id or auth.collection_id
+    path = _readcube_auth_path()
+    auth.save(path)
+    col = auth.collection_id or "NOT SET: pass --collection-id"
+    typer.echo(f"saved to {path} (collection {col})")
+
+
+@app.command("sync-readcube")
+def sync_readcube_cmd(
+        export_dir: Annotated[Path, typer.Option(help="Where the ReadCube export lives "
+                                                 "(shared with import-readcube).")]
+        = Path("data/readcube"),
+        topics: Annotated[bool, typer.Option(help="Give new papers topic tags.")] = True):
+    """Pull new items from your ReadCube Papers library, import and index them."""
+    from papersrag.ingestion.readcube_import import import_readcube
+    from papersrag.ingestion.readcube_sync import AuthError, ReadCubeAuth, SyncClient, \
+        sync_extract
+
+    auth = ReadCubeAuth.load(_readcube_auth_path())
+    if not auth.collection_id:
+        raise typer.BadParameter("No collection id saved; rerun readcube-login "
+                                 "with --collection-id.")
+    try:
+        rep = sync_extract(SyncClient(auth), auth.collection_id, export_dir)
+    except AuthError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from None
+    typer.echo(f"ReadCube: {rep.total} items, {len(rep.new_ids)} new since last sync")
+    a = get_app()
+    imp = import_readcube(a.library, export_dir, progress=lambda m: typer.echo(f"  {m}"))
+    typer.echo(f"added: full text {len(imp.full_text)}, abstract only {len(imp.abstract_only)}; "
+               f"skipped {len(imp.skipped)}, errors {len(imp.errors)}")
+    for s in imp.skipped:
+        typer.echo(f"  skipped: {s}")
+    for e in imp.errors:
+        typer.echo(f"  error: {e}", err=True)
+    done = a.indexer.index_pending(lambda d, n: None)
+    typer.echo(f"indexed {len(done)} documents")
+    if topics and imp.added:
+        _label_topics(a, imp.added, apply=True)
+
+
+def _label_topics(a, doc_ids, apply: bool) -> None:
+    from papersrag.personal.docvectors import document_vectors
+    from papersrag.personal.topics import label_untagged
+
+    vecs = document_vectors(a.qdrant, a.index_config.collection_name)
+    for s in label_untagged(a.catalog, vecs, doc_ids=doc_ids, apply=apply):
+        title = a.catalog.get(s.doc_id).title[:60]
+        typer.echo(f"  {title:60}  " + ", ".join(f"{t} ({w:.0%})" for t, w in s.topics))
+
+
+@app.command("topics")
+def topics_cmd(apply: Annotated[bool, typer.Option("--apply", help="Write the tags.")] = False):
+    """Suggest topic:* tags for papers that have none, from their labelled neighbours."""
+    a = get_app()
+    _label_topics(a, None, apply=apply)
+    if not apply:
+        typer.echo("(dry run: pass --apply to write these tags)")
 
 
 @app.command("list")

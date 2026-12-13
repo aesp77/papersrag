@@ -44,7 +44,8 @@ def test_import_readcube_end_to_end(app, tmp_path):
     app.__dict__.pop("library", None)
     rep = import_readcube(app.library, _export(tmp_path))
     assert len(rep.full_text) == 1 and len(rep.abstract_only) == 1
-    assert sorted(rep.skipped) == ["Deleted", "Nothing (no arXiv PDF, no abstract)"]
+    assert sorted(rep.skipped) == ["Deleted (deleted in ReadCube)",
+                                  "Nothing (no arXiv PDF, no abstract)"]
     assert rep.summaries == 1  # the unfilled skeleton for rc-1 is ignored
 
     vol = app.catalog.find_by_external("rc-1")
