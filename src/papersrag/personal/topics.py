@@ -33,7 +33,7 @@ class TopicSuggestion:
 
 
 def suggest_topics(doc_id: str, vectors: dict[str, list[float]], labelled: dict[str, list[str]],
-                   k: int = 8, min_share: float = 0.3, max_topics: int = 3) -> TopicSuggestion:
+                   k: int = 8, min_share: float = 0.45, max_topics: int = 3) -> TopicSuggestion:
     """``labelled`` maps doc_id -> its topic tags (only docs that have some)."""
     target = vectors.get(doc_id)
     if target is None or not labelled:

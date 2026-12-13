@@ -18,7 +18,7 @@
 - **Topic tags** (`personal/topics.py`, `rag topics [--apply]`): papers
   without a `topic:*` tag get the topics of their k=8 most similar labelled
   papers, weighted by cosine similarity; a topic is kept when it has at least
-  30% of the vote (max 3). Seeds come from papers-classifier's buckets.
+  45% of the vote (max 3; tuned on the real library, where 0.3 let Adam into a finance topic). Seeds come from papers-classifier's buckets.
   `sync-readcube` applies it to newly synced papers automatically.
 - **Themes / GraphRAG-lite** (`personal/themes.py`, `rag themes`): kNN graph
   over documents → Louvain communities → one LLM summary per community →
