@@ -13,9 +13,9 @@ the code and the `docs/` folder explain the *why* as well as the *what*.
 ollama pull qwen3-embedding:0.6b
 ollama pull gemma4:26b            # or any chat model; set PAPERSRAG_CHAT_MODEL
 
-# 2. install
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+# 2. install (Poetry 2; or: pip install -e ".[dev]")
+poetry install --all-extras
+eval $(poetry env activate)        # or prefix commands with `poetry run`
 cp .env.example .env               # edit model names / paths if needed
 
 # 3. use
