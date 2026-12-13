@@ -39,7 +39,8 @@ rag eval history
 | Command | What it does |
 |---|---|
 | `rag add <pdf-or-url>... [-t tag]` | Add and index. Idempotent: re-adding merges tags. arXiv abs links fetch the PDF. |
-| `rag import-papers export.bib [pdf_dir]` | Import a ReadCube Papers export (BibTeX + PDFs). |
+| `rag import-readcube <dir>` | Import the whole ReadCube library via papers-classifier output (lists, topics, summaries). |
+| `rag import-papers export.bib [pdf_dir]` | Import a BibTeX + PDFs export. |
 | `rag list [--unread] [-t tag] [--author x] [--from 2020]` | Browse the catalog. |
 | `rag read <id>` / `rag tag <id> t1 t2` / `rag remove <id>` | Manage documents (id prefixes work, like git). |
 | `rag ask "<question>" [filters] [--passages]` | Cited RAG answer (LangGraph pipeline). |

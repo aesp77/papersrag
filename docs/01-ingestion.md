@@ -23,3 +23,19 @@ because the catalog, not LangChain metadata, is our source of truth.
 
 **Try next:** OCR for scanned PDFs (`pip install rapidocr` is picked up by
 pymupdf4llm), or Docling for heavy-maths papers (see stage 5).
+
+## ReadCube Papers via papers-classifier (preferred)
+
+Papers v5 keeps the library in the ReadCube cloud, not on disk.
+`aesp77/papers-classifier` pulls it through the sync API (`papers login`,
+`papers extract`, `papers classify`). Point papersrag at that output:
+
+```
+rag import-readcube path/to/papers-classifier-export/   # papers_extracted.jsonl, papers_classified.jsonl, summaries/
+```
+
+arXiv items come in as full PDFs; other items as abstract-only documents
+(tag `abstract-only`, `--try-doi` attempts the publisher PDF). ReadCube lists
+become tags, classifier buckets become `topic:<bucket>` tags (filterable in
+the agent and the UI), and filled summaries go into the summary cache.
+Re-running only adds new items (keyed by ReadCube id, `external_id`).

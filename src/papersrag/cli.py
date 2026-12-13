@@ -91,6 +91,27 @@ def import_papers_cmd(bib: Path, pdf_dir: Annotated[Optional[Path], typer.Argume
     typer.echo(f"indexed {len(done)} documents")
 
 
+@app.command("import-readcube")
+def import_readcube_cmd(
+        export_dir: Annotated[Path, typer.Argument(help="Folder with papers_extracted.jsonl "
+                                                   "(+ papers_classified.jsonl, summaries/).")],
+        try_doi: Annotated[bool, typer.Option("--try-doi", help="Try DOI links for PDFs.")] = False,
+        limit: Annotated[Optional[int], typer.Option()] = None):
+    """Import the whole ReadCube Papers library exported by papers-classifier."""
+    from papersrag.ingestion.readcube_import import import_readcube
+
+    a = get_app()
+    rep = import_readcube(a.library, export_dir, try_doi=try_doi, limit=limit,
+                          progress=lambda m: typer.echo(f"  {m}"))
+    typer.echo(f"full text {len(rep.full_text)}, abstract only {len(rep.abstract_only)}, "
+               f"already present {len(rep.existing)}, skipped {len(rep.skipped)}, "
+               f"errors {len(rep.errors)}, summaries imported {rep.summaries}")
+    for e in rep.errors:
+        typer.echo(f"  error: {e}", err=True)
+    done = a.indexer.index_pending(lambda d, n: None)
+    typer.echo(f"indexed {len(done)} documents")
+
+
 @app.command("list")
 def list_cmd(tag: Tags = None, unread: Unread = False, author: Author = None,
              year_from: YFrom = None, year_to: YTo = None,

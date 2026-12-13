@@ -114,6 +114,28 @@ class Library:
         self.catalog.upsert(rec)
         return rec, True
 
+    def add_text(self, key: str, text: str, *, source: str, title: str,
+                 tags: list[str] | None = None, overrides: dict | None = None
+                 ) -> tuple[DocumentRecord, bool]:
+        """Add a document from plain text (e.g. an abstract when the full paper
+        is paywalled). ``key`` is a stable external key used for the id."""
+        from papersrag.ingestion.ids import sha16
+
+        tags = [t.lower() for t in (tags or [])]
+        doc_id = sha16(f"text:{key}".encode())
+        if existing := self.catalog.get(doc_id):
+            return self._merge_existing(existing, tags), False
+        if not text.strip():
+            raise ValueError(f"No text for {title or key}")
+        parsed = ParsedDocument(pages=[Page(number=None, text=text)], title=title)
+        rec = DocumentRecord(doc_id=doc_id, source_type="url", source=source, title=title,
+                             tags=tags, content_hash=content_hash(text))
+        if overrides:
+            rec = rec.model_copy(update={k: v for k, v in overrides.items() if v is not None})
+        self._save_parsed(doc_id, parsed)
+        self.catalog.upsert(rec)
+        return rec, True
+
     def add(self, path_or_url: str, **kw) -> tuple[DocumentRecord, bool]:
         """One entry point for the CLI: URL if it looks like one, else a file."""
         if path_or_url.startswith(("http://", "https://")):

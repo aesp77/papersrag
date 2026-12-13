@@ -28,6 +28,7 @@ class DocumentRecord(BaseModel):
     date: str | None = None  # ISO date or year
     doi: str | None = None
     arxiv_id: str | None = None
+    external_id: str | None = None  # e.g. ReadCube item id
     tags: list[str] = Field(default_factory=list)
     read: bool = False
     added_at: str = Field(default_factory=utcnow)

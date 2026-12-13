@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS documents (
     date TEXT,
     doi TEXT,
     arxiv_id TEXT,
+    external_id TEXT,
     read INTEGER NOT NULL DEFAULT 0,
     added_at TEXT NOT NULL,
     read_at TEXT,
@@ -83,6 +84,15 @@ class Catalog:
         self.conn.create_function("fold", 1, lambda s: s.casefold() if s else s,
                                   deterministic=True)
         self.conn.executescript(_SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns introduced after a catalog was created (no data loss)."""
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(documents)")}
+        if "external_id" not in cols:
+            with self.conn:
+                self.conn.execute("ALTER TABLE documents ADD COLUMN external_id TEXT")
+        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_ext ON documents(external_id)")
 
     def close(self) -> None:
         self.conn.close()
@@ -92,16 +102,17 @@ class Catalog:
         with self.conn:
             self.conn.execute(
                 """INSERT INTO documents (doc_id, source_type, source, title, authors, date, doi,
-                       arxiv_id, read, added_at, read_at, content_hash, summary)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                       arxiv_id, read, added_at, read_at, content_hash, summary, external_id)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(doc_id) DO UPDATE SET
                        source=excluded.source, title=excluded.title, authors=excluded.authors,
                        date=excluded.date, doi=excluded.doi, arxiv_id=excluded.arxiv_id,
+                       external_id=excluded.external_id,
                        read=excluded.read, read_at=excluded.read_at,
                        content_hash=excluded.content_hash, summary=excluded.summary""",
                 (rec.doc_id, rec.source_type, rec.source, rec.title, json.dumps(rec.authors, ensure_ascii=False),
                  rec.date, rec.doi, rec.arxiv_id, int(rec.read), rec.added_at, rec.read_at,
-                 rec.content_hash, rec.summary),
+                 rec.content_hash, rec.summary, rec.external_id),
             )
             self.conn.execute("DELETE FROM tags WHERE doc_id = ?", (rec.doc_id,))
             self.conn.executemany(
@@ -188,6 +199,11 @@ class Catalog:
     def find_by_doi(self, doi: str) -> DocumentRecord | None:
         row = self.conn.execute("SELECT * FROM documents WHERE lower(doi) = lower(?)",
                                 (doi,)).fetchone()
+        return self._row_to_record(row) if row else None
+
+    def find_by_external(self, external_id: str) -> DocumentRecord | None:
+        row = self.conn.execute("SELECT * FROM documents WHERE external_id = ?",
+                                (external_id,)).fetchone()
         return self._row_to_record(row) if row else None
 
     def find_by_arxiv(self, arxiv_id: str) -> DocumentRecord | None:
