@@ -1,0 +1,15 @@
+# Versioned index config. Anything that changes the vectors lives here.
+# The Qdrant collection name is derived from `version` + a hash of the rest,
+# so editing a value without bumping the version still gives a new collection
+# (old vectors are never silently mixed with new ones).
+version = "v1"
+
+[chunk]
+chunk_size = 1500        # characters, not tokens
+chunk_overlap = 200
+prepend_title = true     # "contextual header": helps short chunks match title words
+
+[embed]
+model = "qwen3-embedding:0.6b"     # served by Ollama; try qwen3-embedding:8b or embeddinggemma in v2
+query_instruction = "Given a question about research papers and articles, retrieve passages that answer it"
+sparse_model = "Qdrant/bm25"        # set to "" to disable hybrid search
