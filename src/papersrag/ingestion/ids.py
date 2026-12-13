@@ -47,5 +47,5 @@ _ARXIV_ID = re.compile(r"arxiv\.org/(?:abs|pdf)/([\w.\-/]+?)(?:v\d+)?(?:\.pdf)?$
 
 def arxiv_id(url: str) -> str | None:
     """Return the version-less arXiv id from an abs/pdf URL, if any."""
-    m = _ARXIV_ID.search(url.strip())
+    m = _ARXIV_ID.search(url.strip().split("?")[0].split("#")[0].rstrip("/"))
     return m.group(1) if m else None

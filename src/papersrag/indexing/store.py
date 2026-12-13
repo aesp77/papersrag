@@ -59,6 +59,20 @@ def open_store(client: QdrantClient, cfg: IndexConfig, embeddings: Embeddings,
     )
 
 
+def lookup_keys(client: QdrantClient, collection: str, keys: list[str]):
+    """Fetch chunks by citation key straight from the store. Used where the
+    passages a model saw are not all visible to us (Deep Agents subagents)."""
+    from langchain_core.documents import Document
+
+    if not keys:
+        return []
+    points, _ = client.scroll(collection, limit=len(keys) * 2, with_payload=True,
+                              scroll_filter=models.Filter(must=[models.FieldCondition(
+                                  key="metadata.key", match=models.MatchAny(any=keys))]))
+    return [Document(page_content=p.payload["page_content"], metadata=p.payload["metadata"])
+            for p in points]
+
+
 def doc_filter(doc_ids: list[str]) -> models.Filter:
     return models.Filter(must=[models.FieldCondition(
         key="metadata.doc_id", match=models.MatchAny(any=doc_ids))])

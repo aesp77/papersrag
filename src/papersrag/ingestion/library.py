@@ -100,6 +100,9 @@ class Library:
                 raise
         else:
             parsed = loaders.parse_html(resp.text, url)
+        if not parsed.pages:
+            (self.raw_dir / f"{doc_id}.pdf").unlink(missing_ok=True)
+            raise ValueError(f"No text extracted from {url} (scanned PDF? try OCR first)")
         rec = DocumentRecord(
             doc_id=doc_id, source_type="url", source=canonical_url(url), title=parsed.title,
             authors=parsed.authors, date=parsed.date, doi=parsed.doi, arxiv_id=aid,

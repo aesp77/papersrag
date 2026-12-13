@@ -44,8 +44,8 @@ def make_evaluators(app):
 
     def retrieval(inputs, outputs, reference_outputs):
         exp = _expected(reference_outputs)
-        if not exp:
-            return []
+        if not exp:  # unanswerable: langsmith rejects an empty result list
+            return {"key": "hit@5", "score": None, "comment": "no expected sources"}
         return [{"key": k, "score": v}
                 for k, v in retrieval_metrics(outputs["retrieved"], exp).items()]
 
@@ -71,7 +71,7 @@ def run_langsmith_experiment(app, evalset: EvalSet, dataset_name: str = "papersr
     def target(inputs: dict) -> dict:
         q = by_question.get(inputs["question"])
         ans = app.ask(inputs["question"], filter=q.filter if q else None)
-        docs = app.retriever.search(inputs["question"], k=10)
+        docs = app.retriever.search(inputs["question"], k=10, filter=q.filter if q else None)
         exp = {d for d in resolve_sources(q.sources, app.catalog) if d} if q else set()
         return {"answer": ans.answer, "found": ans.found,
                 "retrieved": [d.metadata["doc_id"] for d in docs],

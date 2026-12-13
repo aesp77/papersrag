@@ -20,3 +20,18 @@ potentially hostile.
 be *persuaded* by injected text to answer wrongly while citing a real passage;
 the LLM judge can be swayed by confident answers. Mitigations: a separate
 judge model, and reading the cited passage (`rag ask --passages`).
+
+## Independent review (Dec 2026)
+
+A separate review pass against the real (non-fake) APIs found ten issues, now
+fixed with tests in `tests/test_review_regressions.py`: re-index failure left
+docs marked indexed; author/year metadata could break the passage wrapper;
+themes prompt lacked the untrusted note; Deep Agent subagent citations were
+dropped (now looked up in the store, unknown keys warned); LangSmith
+evaluator crashed on unanswerables; eval precision penalised items with no
+expected sources; arXiv scan hid unseen papers forever; arXiv adds lost API
+metadata; non-ASCII author filters failed; BibTeX quoted values with braced
+quotes were truncated. Plus: looser refusal detection, arXiv ids with query
+strings, empty PDFs from URLs, `rag remove` without Ollama.
+
+Run the real stack on the DGX with `pytest -m integration`.

@@ -44,6 +44,9 @@ class Indexer:
         if rec is None:
             raise KeyError(doc_id)
         chunks = chunk_document(rec, self.library.pages(doc_id), self.cfg.chunk, self.collection)
+        # Unmark first: if embedding fails halfway (Ollama down), the doc shows
+        # up in needs_indexing() again instead of looking indexed with 0 chunks.
+        self.library.catalog.unmark_indexed(doc_id, self.collection)
         self.delete_document(doc_id)
         for i in range(0, len(chunks), self.batch_size):
             batch = chunks[i: i + self.batch_size]

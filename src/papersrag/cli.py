@@ -133,8 +133,7 @@ def remove(doc_id: str):
     """Remove a document from the catalog, the index and the data folder."""
     a = get_app()
     r = _rec(doc_id)
-    a.indexer.delete_document(r.doc_id)
-    a.library.remove(r.doc_id)
+    a.remove(r.doc_id)
     typer.echo(f"removed {r.title}")
 
 
@@ -190,7 +189,8 @@ def chat():
     from langgraph.checkpoint.memory import InMemorySaver
 
     from papersrag.agent.agent import collect_passages
-    from papersrag.generation.citations import resolve
+    from papersrag.generation.citations import extract_keys, resolve
+    from papersrag.indexing.store import lookup_keys
     from papersrag.generation.rag import message_text
     from papersrag.personal.assistant import build_assistant
 
@@ -200,10 +200,19 @@ def chat():
     while (q := typer.prompt(">", default="", show_default=False)).strip():
         state = assistant.invoke({"messages": [{"role": "user", "content": q}]}, config=cfg)
         text = message_text(state["messages"][-1])
-        cites, _ = resolve(text, collect_passages(state["messages"]))
+        passages = collect_passages(state["messages"])
+        # Keys cited from the paper-reader subagent's searches are not in our
+        # message history (subagents keep their own), so look them up in the store.
+        known = {d.metadata["key"] for d in passages}
+        missing = [k for k in extract_keys(text) if k not in known]
+        passages += lookup_keys(get_app().qdrant, get_app().index_config.collection_name, missing)
+        cites, invalid = resolve(text, passages)
         typer.echo(text)
         for c in {c.key: c for c in cites}.values():
             typer.echo(f"  {c.label()}")
+        if invalid:
+            typer.echo(f"  Warning: unknown sources cited {invalid}; treat as unsupported.",
+                       err=True)
 
 
 # ---- personal layer --------------------------------------------------------
@@ -280,7 +289,7 @@ def arxiv_scan(top: Annotated[int, typer.Option(help="How many to show.")] = 15,
     vecs = document_vectors(a.qdrant, a.index_config.collection_name)
     ranked = [p for p in arxiv.score_papers(papers, a.embeddings, vecs, a.catalog)
               if p.score >= min_score][:top]
-    arxiv.remember(papers, a.catalog)
+    arxiv.remember(ranked, a.catalog)  # only what you were shown; the rest can resurface
     for p in ranked:
         typer.echo(f"{p.score:.3f}  {p.arxiv_id:12}  {p.title[:80]}")
     if not ranked:
@@ -289,7 +298,7 @@ def arxiv_scan(top: Annotated[int, typer.Option(help="How many to show.")] = 15,
     path = arxiv.write_export(ranked, a.settings.exports_dir)
     typer.echo(f"\nBibTeX for Papers: {path}")
     for p in ranked[:add]:
-        rec, _, n = a.add(p.abs_url, tags=["arxiv-scan"])
+        rec, _, n = a.add(p.abs_url, tags=["arxiv-scan"], overrides=arxiv.overrides(p))
         typer.echo(f"added {rec.doc_id[:10]} {rec.title} ({n} chunks)")
 
 
@@ -308,7 +317,7 @@ def digest(scan_arxiv: Annotated[bool, typer.Option("--arxiv")] = False):
                                                     a.settings.arxiv_max_results), a.catalog)
         vecs = document_vectors(a.qdrant, a.index_config.collection_name)
         papers = arxiv.score_papers(found, a.embeddings, vecs, a.catalog)[:10]
-        arxiv.remember(found, a.catalog)
+        arxiv.remember(papers, a.catalog)
     path = write_digest(a, build_digest(a, papers))
     typer.echo(f"digest written to {path}")
 

@@ -41,12 +41,11 @@ def retrieval_metrics(ranked_doc_ids: list[str], expected: set[str]) -> dict[str
 
 def citation_metrics(ans: RagAnswer, expected: set[str]) -> dict[str, float]:
     cited = {c.doc_id for c in ans.citations}
-    return {
-        "citation_valid": float(not ans.invalid_keys),
-        "cited_expected": float(bool(cited & expected)) if expected else 0.0,
-        "citation_precision": len(cited & expected) / len(cited) if cited else 0.0,
-        "grounded": float(ans.grounded),
-    }
+    out = {"citation_valid": float(not ans.invalid_keys), "grounded": float(ans.grounded)}
+    if expected:  # no expected sources (not in library): don't score as a miss
+        out["cited_expected"] = float(bool(cited & expected))
+        out["citation_precision"] = len(cited & expected) / len(cited) if cited else 0.0
+    return out
 
 
 JUDGE_PROMPT = """You grade answers from a research assistant.

@@ -79,6 +79,9 @@ class Catalog:
         self.conn = sqlite3.connect(self.path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
+        # SQLite lower() is ASCII-only; casefold in Python so "Gödel" matches "gödel".
+        self.conn.create_function("fold", 1, lambda s: s.casefold() if s else s,
+                                  deterministic=True)
         self.conn.executescript(_SCHEMA)
 
     def close(self) -> None:
@@ -96,7 +99,7 @@ class Catalog:
                        date=excluded.date, doi=excluded.doi, arxiv_id=excluded.arxiv_id,
                        read=excluded.read, read_at=excluded.read_at,
                        content_hash=excluded.content_hash, summary=excluded.summary""",
-                (rec.doc_id, rec.source_type, rec.source, rec.title, json.dumps(rec.authors),
+                (rec.doc_id, rec.source_type, rec.source, rec.title, json.dumps(rec.authors, ensure_ascii=False),
                  rec.date, rec.doi, rec.arxiv_id, int(rec.read), rec.added_at, rec.read_at,
                  rec.content_hash, rec.summary),
             )
@@ -144,6 +147,14 @@ class Catalog:
                    content_hash=excluded.content_hash, indexed_at=excluded.indexed_at""",
                 (doc_id, collection, n_chunks, content_hash, utcnow()),
             )
+
+    def unmark_indexed(self, doc_id: str, collection: str | None = None) -> None:
+        with self.conn:
+            if collection is None:
+                self.conn.execute("DELETE FROM indexed WHERE doc_id = ?", (doc_id,))
+            else:
+                self.conn.execute("DELETE FROM indexed WHERE doc_id = ? AND collection = ?",
+                                  (doc_id, collection))
 
     def set_meta(self, key: str, value: str) -> None:
         with self.conn:
@@ -196,8 +207,8 @@ class Catalog:
             clauses.append("read = ?")
             params.append(int(f.read))
         if f.author:
-            clauses.append("lower(authors) LIKE ?")
-            params.append(f"%{f.author.lower()}%")
+            clauses.append("instr(fold(authors), ?) > 0")
+            params.append(f.author.casefold())
         if f.year_from is not None:
             clauses.append("CAST(substr(date, 1, 4) AS INTEGER) >= ?")
             params.append(f.year_from)

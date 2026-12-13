@@ -127,6 +127,12 @@ def remember(papers: list[ArxivPaper], catalog: Catalog, cap: int = 20000) -> No
     catalog.set_meta(SEEN_KEY, json.dumps(seen))
 
 
+def overrides(p: ArxivPaper) -> dict:
+    """Catalog metadata from the arXiv API: cleaner than what the PDF carries
+    (arXiv PDFs often lack title/author metadata; their date is compile time)."""
+    return {"title": p.title, "authors": p.authors, "date": p.published, "doi": p.doi}
+
+
 def _bib_escape(s: str) -> str:
     return s.replace("{", "").replace("}", "").replace("\\", "")
 

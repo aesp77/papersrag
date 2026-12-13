@@ -65,11 +65,15 @@ def _parse_fields(body: str) -> dict[str, str]:
                 j += 1
             value, i = body[i + 1: j - 1], j
         elif i < n and body[i] == '"':
-            j = body.find('"', i + 1)
+            depth, j = 0, i + 1  # closing quote only counts outside braces: G{\"o}del
+            while j < n and not (body[j] == '"' and depth == 0):
+                depth += {"{": 1, "}": -1}.get(body[j], 0)
+                j += 1
             value, i = body[i + 1: j], j + 1
         else:
             m2 = re.compile(r"[^,]*").match(body, i)
             value, i = m2.group(0).strip(), m2.end()
+        value = re.sub(r"\\[\"'`^~=.]\s*", "", value)  # drop LaTeX accent commands
         out[name] = re.sub(r"\s+", " ", value.replace("{", "").replace("}", "")).strip()
         i = body.find(",", i) + 1 if "," in body[i:] else n
     return out

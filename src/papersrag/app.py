@@ -140,13 +140,26 @@ class App:
         return build_agent(self.llm, self.tools, checkpointer=checkpointer)
 
     # ---- convenience ------------------------------------------------------
-    def add(self, path_or_url: str, tags: list[str] | None = None, index: bool = True):
-        rec, created = self.library.add(path_or_url, tags=tags)
+    def add(self, path_or_url: str, tags: list[str] | None = None, index: bool = True,
+            overrides: dict | None = None):
+        rec, created = self.library.add(path_or_url, tags=tags, overrides=overrides)
         n = None
         if index and (created or not self.catalog.is_indexed(rec.doc_id,
                                                              self.index_config.collection_name)):
             n = self.indexer.index_document(rec.doc_id)
         return rec, created, n
+
+    def remove(self, doc_id: str) -> None:
+        """Delete a document everywhere, from every collection, without loading
+        any embedding model (so it works while Ollama is down)."""
+        from papersrag.indexing.store import doc_filter
+        from qdrant_client import models
+
+        for c in self.qdrant.get_collections().collections:
+            if c.name.startswith("papers_"):
+                self.qdrant.delete(c.name, points_selector=models.FilterSelector(
+                    filter=doc_filter([doc_id])))
+        self.library.remove(doc_id)
 
     def ask(self, question: str, filter=None, k: int | None = None):
         from papersrag.generation.rag import answer_question

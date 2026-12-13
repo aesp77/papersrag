@@ -66,7 +66,7 @@ src/papersrag/
   personal/               doc vectors, summaries, related/next, themes, digest, Deep Agent
   discovery/arxiv.py      arXiv scanner
   cli.py                  `rag` command
-tests/                    offline tests with fake models (72), incl. adversarial
+tests/                    offline tests with fake models (84), incl. adversarial; `-m integration` runs the real stack
 docs/                     one page per stage: concepts, trade-offs, what to try next
 .claude/                  Claude Code skills and subagents for this repo
 ```

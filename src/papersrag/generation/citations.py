@@ -42,7 +42,7 @@ def _strip_title_header(text: str) -> str:
 _TAG = re.compile(r"</?\s*passage[^>]*>", re.I)
 
 
-def _neutralise(text: str) -> str:
+def neutralise(text: str) -> str:
     """A document must not be able to close its own <passage> wrapper and
     smuggle text that looks like it comes from outside the passage."""
     return _TAG.sub("[tag removed]", text)
@@ -52,10 +52,10 @@ def format_passages(docs: list[Document]) -> str:
     blocks = []
     for d in docs:
         m = d.metadata
-        authors = ", ".join(m.get("authors") or [])[:120]
+        authors = neutralise(", ".join(m.get("authors") or [])[:120])
         page = f", page {m['page']}" if m.get("page") else ""
-        head = f"[{m['key']}] {_neutralise(m.get('title', ''))} ({authors}; {m.get('year') or 'n.d.'}){page}"
-        body = _neutralise(_strip_title_header(d.page_content))
+        head = f"[{m['key']}] {neutralise(m.get('title', ''))} ({authors}; {neutralise(str(m.get('year') or 'n.d.'))}){page}"
+        body = neutralise(_strip_title_header(d.page_content))
         blocks.append(f"<passage key=\"{m['key']}\">\n{head}\n{body}\n</passage>")
     return "\n\n".join(blocks)
 

@@ -65,9 +65,10 @@ def index_config() -> IndexConfig:
 def make_app(tmp_path, index_config):
     def _make(respond=cite_first_passage, reranker=False, **kw) -> App:
         settings = Settings(data_dir=tmp_path / "data", _env_file=None)
-        return App(settings, index_config=index_config, embeddings=BowEmbeddings(),
-                   sparse=FakeSparse(), llm=ScriptedChat(respond=respond, calls=[]),
-                   reranker=reranker, qdrant_client=QdrantClient(":memory:"), **kw)
+        kw.setdefault("embeddings", BowEmbeddings())
+        return App(settings, index_config=index_config, sparse=FakeSparse(),
+                   llm=ScriptedChat(respond=respond, calls=[]), reranker=reranker,
+                   qdrant_client=QdrantClient(":memory:"), **kw)
     return _make
 
 

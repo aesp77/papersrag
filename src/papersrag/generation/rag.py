@@ -39,7 +39,7 @@ class RagAnswer:
 
     @property
     def found(self) -> bool:
-        return NOT_FOUND not in self.answer
+        return _NOT_FOUND_CORE not in " ".join(self.answer.lower().split())
 
     @property
     def grounded(self) -> bool:
@@ -68,6 +68,7 @@ class RagState(TypedDict, total=False):
     invalid_keys: list[str]
 
 
+_NOT_FOUND_CORE = NOT_FOUND.lower().rstrip(".")
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
