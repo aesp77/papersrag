@@ -201,3 +201,34 @@ def test_cli_sync_reports_expired_session(monkeypatch, app, tmp_path):
                                                 min_interval_s=0))
     r = CliRunner().invoke(cli.app, ["sync-readcube", "--export-dir", str(tmp_path / "rc")])
     assert r.exit_code == 2 and "readcube-login" in r.output
+
+
+def test_general_paper_among_unlabelled_neighbours_gets_no_topic():
+    v = {"bert": [0.0, 1.0], "gpt": [0.1, 0.99], "t5": [0.05, 1.0], "vol": [1.0, 0.2]}
+    s = suggest_topics("bert", v, {"vol": ["topic:vol"]}, k=3)
+    assert s.topics == []
+
+
+def test_duplicate_readcube_entries_do_not_refetch_or_flip(app, tmp_path):
+    from conftest import make_pdf
+    pdf = make_pdf(tmp_path / "p.pdf", "", ["Financial domain knowledge prior text."])
+    calls = []
+
+    def handler(r):
+        calls.append(r)
+        return httpx.Response(200, content=pdf.read_bytes(),
+                              headers={"content-type": "application/pdf"})
+    app._http = httpx.Client(transport=httpx.MockTransport(handler))
+    app.__dict__.pop("library", None)
+    d = tmp_path / "rc"
+    d.mkdir()
+    url = "https://arxiv.org/abs/2101.00001"
+    recs = [{"id": "A", "title": "Incorporating Prior", "urls": {"arxiv": url}},
+            {"id": "B", "title": "Incorporating prior", "urls": {"arxiv": url}}]
+    (d / "papers_extracted.jsonl").write_text("\n".join(json.dumps(r) for r in recs))
+    first = import_readcube(app.library, d)
+    assert len(first.full_text) == 1 and len(first.existing) == 1
+    n = len(calls)
+    again = import_readcube(app.library, d)
+    assert again.added == [] and len(again.existing) == 2 and len(calls) == n
+    assert app.catalog.find_by_external("A") is not None

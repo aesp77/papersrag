@@ -1,12 +1,12 @@
-"""Topic tags for new papers, by voting among their nearest labelled neighbours.
+"""Topic tags for new papers, by voting among their nearest neighbours.
 
 papers-classifier assigns ``topic:<bucket>`` labels with its own MiniLM
 embeddings and per-bucket thresholds. Once those labels are in the catalog,
 papersrag can label anything new (synced from ReadCube, added from arXiv)
 without a second embedding model: take the document vector (mean of its
-chunk vectors, already in Qdrant), find the k most similar documents that
-already carry topics, and keep each topic whose similarity-weighted vote
-share clears ``min_share``. Multi-label, like the classifier.
+chunk vectors, already in Qdrant), find its k most similar documents
+(labelled or not; unlabelled ones vote "no topic"), and keep each topic whose
+similarity-weighted vote share clears ``min_share``. Multi-label, like the classifier.
 
 Deterministic, offline, no LLM.
 """
@@ -38,13 +38,15 @@ def suggest_topics(doc_id: str, vectors: dict[str, list[float]], labelled: dict[
     target = vectors.get(doc_id)
     if target is None or not labelled:
         return TopicSuggestion(doc_id, [])
-    pool = {d: v for d, v in vectors.items() if d in labelled and d != doc_id}
+    # Neighbours come from the WHOLE library, and unlabelled neighbours vote
+    # "no topic". So a general ML paper surrounded by other general ML papers
+    # is left alone instead of being forced into the nearest finance bucket.
     votes: dict[str, float] = defaultdict(float)
     total = 0.0
-    for d, sim in nearest(target, pool, k):
+    for d, sim in nearest(target, vectors, k, exclude={doc_id}):
         w = max(sim, 0.0)
         total += w
-        for t in labelled[d]:
+        for t in labelled.get(d, []):
             votes[t] += w
     if total <= 0:
         return TopicSuggestion(doc_id, [])

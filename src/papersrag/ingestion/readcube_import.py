@@ -27,7 +27,7 @@ from pathlib import Path
 
 import yaml
 
-from papersrag.ingestion import loaders
+from papersrag.ingestion import ids, loaders
 from papersrag.ingestion.library import Library
 
 
@@ -61,8 +61,8 @@ def load_summary(path: Path) -> str | None:
     if text.startswith("---"):
         parts = text.split("---", 2)
         text = parts[2] if len(parts) == 3 else text
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
-    body = re.sub(r"^#.*$", "", text, flags=re.M).strip()
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL).strip()
+    body = re.sub(r"^#.*$", "", text, flags=re.MULTILINE).strip()
     return text if len(body) > 80 else None
 
 
@@ -96,17 +96,25 @@ def import_readcube(library: Library, export_dir: str | Path, *, try_doi: bool =
             continue
         tags = [t.lower() for t in r.get("tags") or []] + _topics(classified.get(rid))
         tags.append("readcube")
-        if existing := cat.find_by_external(rid):
+        urls = r.get("urls") or {}
+        # Same paper twice in ReadCube (two ids, one arXiv id or DOI): match it
+        # without refetching, and keep the first ReadCube id.
+        aid = ids.arxiv_id(urls.get("arxiv") or "")
+        existing = (cat.find_by_external(rid) or (aid and cat.find_by_arxiv(aid))
+                    or (r.get("doi") and cat.find_by_doi(r["doi"])))
+        if existing:
             cat.add_tags(existing.doc_id, tags)
             rep.existing.append(existing.doc_id)
             continue
         ov = _overrides(r)
-        urls = r.get("urls") or {}
         try:
             rec = None
             if urls.get("arxiv"):
                 try:
-                    rec, _ = library.add_url(urls["arxiv"], tags=tags, overrides=ov)
+                    rec, created = library.add_url(urls["arxiv"], tags=tags, overrides=ov)
+                    if not created:
+                        rep.existing.append(rec.doc_id)
+                        continue
                 except Exception as exc:  # arXiv down/withdrawn: fall back to abstract
                     if progress:
                         progress(f"arXiv failed for {title}: {exc}; using abstract")
@@ -116,7 +124,7 @@ def import_readcube(library: Library, export_dir: str | Path, *, try_doi: bool =
                     rec, _ = library.add_pdf_bytes(resp.content, urls["doi"], tags=tags,
                                                    overrides=ov)
             if rec is not None:
-                if cat.get(rec.doc_id).external_id != rid:  # already present via another route
+                if not cat.get(rec.doc_id).external_id:
                     cat.upsert(cat.get(rec.doc_id).model_copy(update={"external_id": rid}))
                 rep.full_text.append(rec.doc_id)
             elif r.get("abstract"):
