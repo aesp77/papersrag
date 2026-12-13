@@ -26,7 +26,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-cov", "ruff"]
+ui = ["streamlit>=1.50", "plotly>=6", "pandas>=2.2"]
+dev = ["pytest>=8", "pytest-cov", "ruff", "streamlit>=1.50", "plotly>=6", "pandas>=2.2"]
 
 [project.scripts]
 rag = "papersrag.cli:app"

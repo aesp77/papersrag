@@ -1,0 +1,19 @@
+# House theme (skills: streamlit-polish §3)
+[theme]
+base = "dark"
+primaryColor = "#E8A317"
+backgroundColor = "#0E1116"
+secondaryBackgroundColor = "#161A21"
+textColor = "#E6E8EB"
+font = "IBM Plex Sans, sans-serif"
+
+[theme.light]
+base = "light"
+primaryColor = "#B8820F"
+backgroundColor = "#F7F7F5"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1A1D22"
+font = "IBM Plex Sans, sans-serif"
+
+[server]
+runOnSave = true

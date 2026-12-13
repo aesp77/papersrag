@@ -24,7 +24,10 @@ rag add ~/Downloads/paper.pdf
 rag ask "What Hurst exponent does log-volatility have?"
 rag agent "Compare what my unread finance papers say about volatility skew"
 
-# 4. evals
+# 4. UI (house style from skills/streamlit-polish)
+poetry run streamlit run streamlit_app/app.py      # Ask · Library · Evals · Discover · Reading
+
+# 5. evals
 rag eval seed                      # adds the 10 starter papers in evals/questions.yaml
 rag eval run --target retrieval    # seconds, no LLM
 rag eval run                       # full cited answers, LLM-judged
@@ -66,7 +69,9 @@ src/papersrag/
   personal/               doc vectors, summaries, related/next, themes, digest, Deep Agent
   discovery/arxiv.py      arXiv scanner
   cli.py                  `rag` command
-tests/                    offline tests with fake models (84), incl. adversarial; `-m integration` runs the real stack
+  ui/services.py          data helpers for the UI (tested without a browser)
+streamlit_app/            Streamlit UI: app.py (Ask) + pages/ (Library, Evals, Discover, Reading)
+tests/                    offline tests with fake models (94, incl. Streamlit AppTest), incl. adversarial; `-m integration` runs the real stack
 docs/                     one page per stage: concepts, trade-offs, what to try next
 .claude/                  Claude Code skills and subagents for this repo
 ```
