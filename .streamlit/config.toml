@@ -8,7 +8,6 @@ textColor = "#E6E8EB"
 font = "IBM Plex Sans, sans-serif"
 
 [theme.light]
-base = "light"
 primaryColor = "#B8820F"
 backgroundColor = "#F7F7F5"
 secondaryBackgroundColor = "#FFFFFF"
@@ -17,3 +16,6 @@ font = "IBM Plex Sans, sans-serif"
 
 [server]
 runOnSave = true
+
+[browser]
+gatherUsageStats = false  # keep everything local
