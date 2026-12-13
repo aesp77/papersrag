@@ -155,3 +155,13 @@ def test_agent_calling_unknown_tool_does_not_crash(make_app, corpus_dir):
     from papersrag.agent.agent import ask_agent
     ans = ask_agent(app.agent(), "do something bad")
     assert not ans.found and app.catalog.count() == 1
+
+
+def test_second_process_on_embedded_store_gets_actionable_error(tmp_path):
+    from papersrag.app import App
+    from papersrag.config import Settings
+    s = Settings(data_dir=tmp_path / "d", _env_file=None)
+    first = App(s)
+    first.qdrant  # takes the file lock
+    with pytest.raises(RuntimeError, match="PAPERSRAG_QDRANT_URL"):
+        App(Settings(data_dir=tmp_path / "d", _env_file=None)).qdrant

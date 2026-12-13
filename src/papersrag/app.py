@@ -53,7 +53,17 @@ class App:
             return self._client
         from papersrag.indexing.store import make_client
 
-        return make_client(str(self.settings.qdrant_path), self.settings.qdrant_url)
+        try:
+            return make_client(str(self.settings.qdrant_path), self.settings.qdrant_url)
+        except RuntimeError as exc:
+            if "already accessed" in str(exc):
+                raise RuntimeError(
+                    "The embedded vector store is open in another process (the Streamlit UI "
+                    "or another `rag` command). Stop it, or run the Qdrant server "
+                    "(`docker compose up -d qdrant`) and set "
+                    "PAPERSRAG_QDRANT_URL=http://localhost:6333 so several processes can "
+                    "share it.") from exc
+            raise
 
     # ---- models -----------------------------------------------------------
     @cached_property
