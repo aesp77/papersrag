@@ -1,0 +1,4 @@
+# crontab -e   (paths are examples)
+# Daily digest at 07:30 with an arXiv scan, weekly retrieval eval on Sunday.
+30 7 * * *  cd ~/Code/papersrag && .venv/bin/rag digest --arxiv >> data/cron.log 2>&1
+0 9 * * 0   cd ~/Code/papersrag && .venv/bin/rag eval run --target retrieval >> data/cron.log 2>&1

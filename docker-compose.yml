@@ -1,0 +1,9 @@
+# Optional: Qdrant server, needed once scheduled jobs and interactive use run
+# at the same time (the embedded store is single-process). Then set
+# PAPERSRAG_QDRANT_URL=http://localhost:6333 and run `rag index --rebuild`.
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: ["./data/qdrant-server:/qdrant/storage"]
+    restart: unless-stopped
